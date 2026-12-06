@@ -8,7 +8,9 @@
       {% if not user.mfa_required and not mfa_mandatory %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="reset_own_mfa"><button class="btn btn-outline-danger btn-sm">Reset / Disable MFA</button></form>{% else %}<div class="alert alert-info">MFA is mandatory for your role.</div>{% endif %}
     {% elif pending_secret %}
       {% if qr_data %}<div class="text-center mb-3"><img alt="TOTP enrollment QR code" src="{{ qr_data }}" class="bg-white p-2" style="width:220px"><div>Manual key: <code>{{ pending_secret }}</code></div></div>{% endif %}
-      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="confirm_mfa"><label class="form-label">Authenticator code<input class="form-control text-center" name="totp_code" required></label><button class="btn btn-success">Confirm &amp; activate</button></form>
+      <p class="small text-secondary">If the code is rejected, remove the old SecureGate entry, generate a new QR code, scan it, then submit a fresh 6-digit code before it changes.</p>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="confirm_mfa"><label class="form-label">Authenticator code<input class="form-control text-center" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn btn-success">Confirm &amp; activate</button></form>
+      <form method="post" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="begin_mfa"><button class="btn btn-outline-secondary btn-sm">Generate a new QR code</button></form>
     {% else %}
       <p>Enroll a TOTP authenticator to protect your account and access sensitive resources.</p>
       <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="begin_mfa"><button class="btn btn-info">Begin MFA enrollment</button></form>

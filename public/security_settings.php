@@ -109,14 +109,20 @@ sg_render_header('MFA & Account Security', 'security', $user);
                         <div class="sg-qr-box mb-2"><?= $qrSvg ?></div>
                         <div class="small text-secondary">Manual Entry Key (Base32): <code class="text-info"><?= Validator::e($pendingSecret) ?></code></div>
                     </div>
+                    <p class="small text-secondary">If the code is rejected, remove the old SecureGate entry, generate a new QR code, scan it, then submit a fresh 6-digit code before it changes.</p>
                     <form method="post" action="security_settings.php">
                         <?= Csrf::field($c->session) ?>
                         <input type="hidden" name="op" value="confirm_mfa">
                         <div class="mb-3">
                             <label class="form-label small">Enter 6-Digit Code from Authenticator App</label>
-                            <input type="text" name="totp_code" class="form-control text-center sg-mono" required placeholder="123456">
+                            <input type="text" name="totp_code" class="form-control text-center sg-mono" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="123456">
                         </div>
                         <button type="submit" class="btn btn-success w-100 fw-semibold">Confirm &amp; Activate MFA</button>
+                    </form>
+                    <form method="post" action="security_settings.php" class="mt-2">
+                        <?= Csrf::field($c->session) ?>
+                        <input type="hidden" name="op" value="begin_mfa">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Generate a new QR code</button>
                     </form>
                 <?php else: ?>
                     <p class="small text-secondary">Protect your account and unlock Confidential/Secret/Top-Secret policy access by enrolling a TOTP authenticator app (Google Authenticator, Microsoft Authenticator, or Authy).</p>
