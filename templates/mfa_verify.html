@@ -1,0 +1,15 @@
+{% extends "login.html" %}
+{% block form %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="mb-3">
+    <label class="form-label" for="code">Authenticator code or recovery code</label>
+    <input class="form-control text-center" id="code" name="code" autocomplete="one-time-code" required autofocus>
+  </div>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="use_recovery" value="1" id="use_recovery">
+    <label class="form-check-label small" for="use_recovery">Use a single-use recovery code</label>
+  </div>
+  <button class="btn btn-info w-100" type="submit">Verify MFA</button>
+</form>
+{% endblock %}

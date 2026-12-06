@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="sg-card mb-4"><div class="sg-card-header">Defense-in-Depth scenario test lab</div><div class="sg-card-body">
+<p>Run the documented authorization scenarios against the seeded accounts and inspect each 8-step decision.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-info" name="op" value="run_scenarios">Run scenarios 1–10</button></form>
+</div></section>
+{% if results %}<section class="sg-card"><div class="sg-card-header">Scenario results</div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Scenario</th><th>Status</th><th>Description</th><th>Expected</th><th>Actual</th><th>Reason</th></tr></thead><tbody>{% for item in results %}<tr><td>{{ item.id }}</td><td><span class="badge {% if item.pass %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ 'VERIFIED' if item.pass else 'FAILED' }}</span></td><td>{{ item.description }}</td><td>{{ item.expected }}</td><td>{{ item.decision }}</td><td>{{ item.reason }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}

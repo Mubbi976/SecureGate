@@ -1,0 +1,10 @@
+# SecureGate Git Ignore
+.env
+config/.app.key
+config/config.local.php
+storage/resources/*
+!storage/resources/.gitkeep
+*.log
+__pycache__/
+*.py[cod]
+.venv/

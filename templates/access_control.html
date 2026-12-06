@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="sg-card mb-4"><div class="sg-card-header">Users, roles, subject attributes &amp; clearances</div>
+<div class="table-responsive"><table class="table table-sm table-hover align-middle"><thead><tr><th>User</th><th>Roles</th><th>Attributes / clearance</th><th>Actions</th></tr></thead><tbody>
+{% for account in users %}<tr>
+  <td><strong>{{ account.full_name }}</strong><br><code>{{ account.username }}</code> · {{ account.status }}</td>
+  <td>{% for role in account.roles %}<span class="badge text-bg-info">{{ role.name }}</span>{% endfor %}
+    {% if 'role.manage' in user.permissions %}<form method="post" class="d-flex gap-1 mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="assign_role"><input type="hidden" name="user_id" value="{{ account.id }}"><select class="form-select form-select-sm" name="role_id">{% for role in roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-info">Assign</button></form>{% endif %}
+  </td>
+  <td>{% if 'user.manage' in user.permissions %}
+    <form method="post" class="row g-1"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="update_user_attrs"><input type="hidden" name="user_id" value="{{ account.id }}">
+      <div class="col-6"><input class="form-control form-control-sm" name="department" value="{{ account.department or '' }}" title="Department"></div>
+      <div class="col-6"><input class="form-control form-control-sm" name="designation" value="{{ account.designation or '' }}" title="Designation"></div>
+      <div class="col-4"><select class="form-select form-select-sm" name="clearance_level">{% for level,label in classifications.items() %}<option value="{{ level }}" {% if account.clearance_level == level %}selected{% endif %}>L{{ level }} {{ label }}</option>{% endfor %}</select></div>
+      <div class="col-4"><select class="form-select form-select-sm" name="employment_status">{% for value in ['full_time','contractor','intern','terminated'] %}<option {% if account.employment_status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <div class="col-4"><select class="form-select form-select-sm" name="status">{% for value in ['active','locked','suspended','inactive'] %}<option {% if account.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+      <button class="btn btn-sm btn-outline-warning mt-1">Save attributes</button>
+    </form>{% else %}{{ account.department }} · {{ account.clearance_label }}{% endif %}
+  </td>
+  <td>{% if account.mfa_enabled and 'user.manage' in user.permissions %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="reset_user_mfa"><input type="hidden" name="user_id" value="{{ account.id }}"><button class="btn btn-sm btn-outline-danger">Reset MFA</button></form>{% endif %}
+    {% if 'role.manage' in user.permissions %}{% for role in account.roles %}<form method="post" class="mt-1"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="revoke_role"><input type="hidden" name="user_id" value="{{ account.id }}"><input type="hidden" name="role_id" value="{{ role.id }}"><button class="btn btn-sm btn-outline-secondary">Revoke {{ role.slug }}</button></form>{% endfor %}{% endif %}
+  </td>
+</tr>{% endfor %}
+</tbody></table></div></section>
+{% if 'role.manage' in user.permissions %}
+<div class="row g-4 mb-4">
+<div class="col-lg-4"><section class="sg-card"><div class="sg-card-header">Create role</div><div class="sg-card-body"><form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="create_role">
+  <label class="form-label small">Name<input class="form-control form-control-sm" name="name" required></label>
+  <label class="form-label small">Slug<input class="form-control form-control-sm" name="slug" required></label>
+  <label class="form-label small">Description<input class="form-control form-control-sm" name="description"></label>
+  <label class="form-label small">Hierarchy (1-99)<input type="number" class="form-control form-control-sm" min="1" max="99" name="hierarchy_level" value="10"></label>
+  <button class="btn btn-info btn-sm">Create role</button></form></div></section></div>
+<div class="col-lg-8"><section class="sg-card"><div class="sg-card-header">RBAC permission matrix</div><div class="sg-card-body">
+{% for role in roles %}<form method="post" class="border-bottom py-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="update_role_perms"><input type="hidden" name="role_id" value="{{ role.id }}">
+  <strong>{{ role.name }}</strong> (level {{ role.hierarchy_level }})<div class="d-flex flex-wrap gap-2 small my-2">
+  {% for perm in permissions %}<label><input type="checkbox" name="perm_ids" value="{{ perm.id }}" {% if perm.id in role.permission_ids %}checked{% endif %}> {{ perm.slug }}</label>{% endfor %}
+  </div><button class="btn btn-sm btn-outline-info">Update permissions</button>
+</form>{% endfor %}</div></section></div></div>
+{% endif %}
+{% if 'classification.manage' in user.permissions %}<section class="sg-card"><div class="sg-card-header">MAC resource classifications</div><div class="sg-card-body">{% for resource in resources %}<form method="post" class="d-flex gap-2 align-items-center mb-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="set_mac_classification"><input type="hidden" name="resource_id" value="{{ resource.id }}">
+  <span class="flex-grow-1">{{ resource.title }} — {{ resource.classification_label }}</span><select name="classification_level" class="form-select form-select-sm w-auto">{% for level,label in classifications.items() %}<option value="{{ level }}" {% if resource.classification_level == level %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-warning">Update</button>
+</form>{% endfor %}</div></section>{% endif %}
+{% endblock %}

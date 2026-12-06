@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-2 mb-4">{% for key,label in [('failed_logins_24h','Failed logins 24h'),('denied_access_24h','Denied 24h'),('granted_access_24h','Granted 24h'),('open_alerts','Open alerts'),('mfa_completion_pct','MFA adoption %'),('total_resources','Resources')] %}
+<div class="col-6 col-xl-2"><div class="sg-stat-card"><div class="sg-stat-label">{{ label }}</div><div class="sg-stat-value">{{ stats[key] }}</div></div></div>{% endfor %}</div>
+<section class="sg-card mb-4"><div class="sg-card-header">Security alerts</div><div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Severity</th><th>Title</th><th>User</th><th>Description</th><th>IP</th><th>Status</th><th></th></tr></thead><tbody>
+{% for alert in alerts %}<tr><td>{{ alert.severity }}</td><td>{{ alert.title }}</td><td>{{ alert.username or 'N/A' }}</td><td>{{ alert.description }}</td><td>{{ alert.source_ip }}</td><td>{{ 'Resolved' if alert.is_resolved else 'Open' }}</td><td>{% if not alert.is_resolved and 'alert.manage' in user.permissions %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="resolve_alert"><input type="hidden" name="alert_id" value="{{ alert.id }}"><button class="btn btn-sm btn-outline-success">Resolve</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="7">No alerts.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="sg-card"><div class="sg-card-header">Audit event search</div><div class="sg-card-body">
+<form method="get" class="row g-2 mb-3">{% for key,label in [('username','Username'),('category','Category'),('decision','Decision'),('severity','Severity'),('date_from','From'),('date_to','To')] %}<label class="col-md-2 small">{{ label }}<input class="form-control form-control-sm" name="{{ key }}" value="{{ filters.get(key,'') }}" {% if key.startswith('date_') %}type="date"{% endif %}></label>{% endfor %}<div class="col-12"><button class="btn btn-sm btn-info">Filter</button></div></form>
+<div class="table-responsive"><table class="table table-sm small"><thead><tr><th>Time</th><th>User</th><th>Event</th><th>Category</th><th>Action</th><th>Decision</th><th>Reason</th></tr></thead><tbody>
+{% for row in logs %}<tr><td>{{ row.created_at }}</td><td>{{ row.username or '—' }}</td><td>{{ row.event_type }}</td><td>{{ row.category }}</td><td>{{ row.action }}</td><td>{{ row.decision }}</td><td>{{ row.reason }}</td></tr>{% else %}<tr><td colspan="7">No matching logs.</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+{% endblock %}

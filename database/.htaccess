@@ -1,0 +1,2 @@
+# Deny direct HTTP access to database scripts
+Require all denied

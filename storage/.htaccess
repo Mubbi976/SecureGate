@@ -1,0 +1,2 @@
+# Deny direct HTTP access to protected storage (Layer 4: Resource Protection)
+Require all denied

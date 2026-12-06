@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4"><div class="col-lg-8"><section class="sg-card"><div class="sg-card-header">Configured ABAC policies <span class="small text-secondary">Ascending priority · explicit DENY overrides ALLOW</span></div><div class="sg-card-body">
+{% for policy in policies %}<article class="border rounded p-3 mb-3">
+  <div class="d-flex justify-content-between"><div><span class="badge {% if policy.effect == 'DENY' %}text-bg-danger{% else %}text-bg-success{% endif %}">{{ policy.effect }}</span> <span class="badge text-bg-secondary">Priority {{ policy.priority }}</span> <strong>{{ policy.name }}</strong></div>
+  {% if 'policy.manage' in user.permissions %}<div class="d-flex gap-1">
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="toggle_policy"><input type="hidden" name="policy_id" value="{{ policy.id }}"><input type="hidden" name="is_active" value="{{ 0 if policy.is_active else 1 }}"><button class="btn btn-sm btn-outline-warning">{{ 'Disable' if policy.is_active else 'Enable' }}</button></form>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="delete_policy"><input type="hidden" name="policy_id" value="{{ policy.id }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+  </div>{% endif %}</div>
+  <p class="small text-secondary">{{ policy.description }} · Scope: {{ policy.action_scope }} {% if policy.require_mfa %}· Requires MFA{% endif %}</p>
+  {% for condition in policy.conditions %}<span class="badge text-bg-secondary">{{ condition.category }}.{{ condition.attribute_name }} {{ condition.operator }} {{ condition.attribute_value }}</span>{% endfor %}
+</article>{% endfor %}
+</div></section></div>
+<div class="col-lg-4"><section class="sg-card"><div class="sg-card-header">Create ABAC policy</div><div class="sg-card-body">
+{% if 'policy.manage' in user.permissions %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="create_policy">
+  <label class="form-label small">Name<input class="form-control form-control-sm" name="name" required></label>
+  <label class="form-label small">Description<input class="form-control form-control-sm" name="description" required></label>
+  <div class="row"><label class="col form-label small">Effect<select class="form-select form-select-sm" name="effect"><option>ALLOW</option><option>DENY</option></select></label><label class="col form-label small">Priority<input class="form-control form-control-sm" type="number" name="priority" value="105" min="1" max="9999"></label></div>
+  <label class="form-label small">Action scope<input class="form-control form-control-sm" name="action_scope" value="*"></label>
+  <div class="form-check"><input class="form-check-input" type="checkbox" name="require_mfa" value="1" id="require_mfa"><label class="form-check-label" for="require_mfa">Require MFA</label></div>
+  {% for row in range(3) %}<fieldset class="border rounded p-2 my-2"><legend class="float-none w-auto small">Condition {{ row + 1 }}</legend>
+    <select name="cond_category" class="form-select form-select-sm mb-1"><option>subject</option><option>resource</option><option>action</option><option>environment</option></select>
+    <input class="form-control form-control-sm mb-1" name="cond_attr" placeholder="attribute name">
+    <select name="cond_op" class="form-select form-select-sm mb-1">{% for op in ['eq','neq','gt','gte','lt','lte','in','not_in','contains'] %}<option value="{{ op }}">{{ op }}</option>{% endfor %}</select>
+    <input class="form-control form-control-sm" name="cond_val" placeholder="expected value">
+  </fieldset>{% endfor %}
+  <button class="btn btn-info btn-sm w-100">Create policy</button></form>{% else %}<p>Requires policy.manage.</p>{% endif %}
+</div></section></div></div>
+{% endblock %}

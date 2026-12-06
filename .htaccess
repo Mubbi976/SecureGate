@@ -1,0 +1,12 @@
+# SecureGate Root Protection (Layer 1: Entry Security)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Block direct web access to internal directories
+    RewriteRule ^(config|src|database|storage|tests|docs)/ - [F,L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

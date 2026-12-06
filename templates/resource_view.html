@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="sg-card mb-4"><div class="sg-card-header">
+  <div><span class="badge {% if decision.allowed %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ decision.decision }}</span> {{ resource.title if decision.allowed else 'Protected Resource Access Blocked' }}</div>
+  {% if decision.allowed %}<span class="badge text-bg-secondary">{{ resource.classification_label }} L{{ resource.classification_level }}</span>{% endif %}
+</div><div class="sg-card-body">
+  {% if not decision.allowed %}<div class="alert alert-danger"><strong>Access denied:</strong> {{ decision.reason }}</div>
+  <p class="text-secondary">Resource contents are withheld by the central authorization engine.</p>
+  {% else %}
+  <div class="row small text-secondary mb-3"><div class="col">Owner: {{ resource.owner_username }}</div><div class="col">Department: {{ resource.department }}</div><div class="col">Sensitivity: {{ resource.sensitivity_level }}</div><div class="col">UUID: {{ resource.uuid }}</div></div>
+  <p>{{ resource.description }}</p><pre class="p-3 bg-dark-subtle border rounded">{{ resource.content }}</pre>
+  <a class="btn btn-sm btn-info" href="{{ url_for('resource_view', resource_id=resource.id, download=1) }}">Authorized Download</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('resources') }}">Back to resources</a>
+  <details class="mt-4"><summary>Edit resource</summary><form method="post" class="mt-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="form-label">Title<input class="form-control" name="title" value="{{ resource.title }}" required></label>
+    <label class="form-label">Description<input class="form-control" name="description" value="{{ resource.description }}"></label>
+    <label class="form-label">Content<textarea class="form-control" name="content" rows="5">{{ resource.content }}</textarea></label>
+    <button class="btn btn-warning btn-sm">Save update</button></form></details>
+  {% endif %}
+</div></section>
+<section class="sg-card"><div class="sg-card-header">Central Authorization Engine — 8-step evaluation</div>
+  <div class="table-responsive"><table class="table table-sm small mb-0"><thead><tr><th>Step</th><th>Check</th><th>Status</th><th>Details</th></tr></thead>
+  <tbody>{% for check in decision.policy_summary %}<tr><td>{{ check.step }}</td><td>{{ check.name }}</td><td>{{ check.status }}</td><td>{{ check.detail }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

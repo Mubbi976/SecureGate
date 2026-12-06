@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="sg-stat-card"><div class="sg-stat-label">Role(s)</div><div class="fs-5 fw-bold text-info">{{ user.roles|map(attribute='name')|join(', ') or 'None' }}</div><small>{{ user.permissions|length }} effective permissions</small></div></div>
+  <div class="col-md-3"><div class="sg-stat-card"><div class="sg-stat-label">MAC Clearance</div><div class="fs-5 fw-bold">{{ user.clearance_label or 'Public' }} (L{{ user.clearance_level or 1 }})</div><small>Department: {{ user.department or 'General' }}</small></div></div>
+  <div class="col-md-3"><div class="sg-stat-card"><div class="sg-stat-label">MFA Security</div><div class="fs-5 fw-bold">{{ 'TOTP Enrolled' if user.mfa_enabled else 'Not Enrolled' }}</div><a href="{{ url_for('security_settings') }}">Manage MFA</a></div></div>
+  <div class="col-md-3"><div class="sg-stat-card"><div class="sg-stat-label">Accessible Resources</div><div class="fs-5 fw-bold">{{ accessible|length }} / {{ all_resources|length }}</div><small>{{ denied_count }} protected by policy</small></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="sg-card mb-4"><div class="sg-card-header">Resources permitted in current context <a href="{{ url_for('resources') }}">View all</a></div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0 small">
+        <thead><tr><th>Title</th><th>Classification</th><th>Owner</th><th></th></tr></thead>
+        <tbody>{% for row in accessible %}<tr><td>{{ row.title }}<div class="text-secondary">{{ row.department }} · {{ row.resource_type }}</div></td><td>{{ row.classification_label }} (L{{ row.classification_level }})</td><td>{{ row.owner_username }}</td><td><a class="btn btn-sm btn-outline-info" href="{{ url_for('resource_view', resource_id=row.id) }}">Open</a></td></tr>{% else %}<tr><td colspan="4" class="text-secondary">No resources are accessible in this session context.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+    <section class="sg-card"><div class="sg-card-header">Your recent security activity</div><div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th>Time (UTC)</th><th>Event</th><th>Action</th><th>Decision</th><th>Detail</th></tr></thead>
+      <tbody>{% for row in activity %}<tr><td>{{ row.created_at }}</td><td>{{ row.event_type }}</td><td>{{ row.action }}</td><td>{{ row.decision }}</td><td>{{ row.reason }}</td></tr>{% else %}<tr><td colspan="5">No recent activity.</td></tr>{% endfor %}</tbody>
+    </table></div></section>
+  </div>
+  <div class="col-lg-4">
+    <section class="sg-card mb-4"><div class="sg-card-header">Security notifications</div><div class="sg-card-body">
+      {% for alert in alerts %}<div class="alert alert-warning small"><strong>{{ alert.title }}</strong><div>{{ alert.description }}</div></div>{% else %}<span class="text-success">No unresolved security alerts.</span>{% endfor %}
+    </div></section>
+    <section class="sg-card"><div class="sg-card-header">Defense-in-Depth</div><div class="sg-card-body small">
+      <div>Layer 1 · Entry &amp; Headers</div><div>Layer 2 · Auth, lockout &amp; TOTP</div><div>Layer 3 · RBAC + ABAC + DAC + MAC</div><div>Layer 4 · Protected resources</div><div>Layer 5 · Sessions &amp; CSRF</div><div>Layer 6 · Audit &amp; telemetry</div>
+      <a href="{{ url_for('architecture') }}">View architecture</a>
+    </div></section>
+  </div>
+</div>
+{% endblock %}

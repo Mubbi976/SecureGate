@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="sg-card"><div class="sg-card-header">{{ heading }}</div><div class="sg-card-body">
+  {% if body %}<p>{{ body }}</p>{% endif %}
+  {% if rows %}<div class="table-responsive"><table class="table table-sm"><thead><tr>{% for key in rows[0].keys() %}<th>{{ key }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% block extra %}{% endblock %}
+</div></section>
+{% endblock %}

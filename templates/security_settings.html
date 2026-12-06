@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+{% if recovery_codes %}<div class="alert alert-warning"><strong>Save these single-use recovery codes now.</strong><div class="d-flex flex-wrap gap-2 mt-2">{% for code in recovery_codes %}<code class="p-2 border rounded">{{ code }}</code>{% endfor %}</div></div>{% endif %}
+<div class="row g-4">
+  <div class="col-lg-6"><section class="sg-card h-100"><div class="sg-card-header">Multi-Factor Authentication (RFC 6238 TOTP)</div><div class="sg-card-body">
+    {% if user.mfa_enabled %}
+      <p>TOTP MFA is active and encrypted at rest. Unused recovery codes: <strong>{{ recovery_count }}</strong>.</p>
+      {% if not user.mfa_required and not mfa_mandatory %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="reset_own_mfa"><button class="btn btn-outline-danger btn-sm">Reset / Disable MFA</button></form>{% else %}<div class="alert alert-info">MFA is mandatory for your role.</div>{% endif %}
+    {% elif pending_secret %}
+      {% if qr_data %}<div class="text-center mb-3"><img alt="TOTP enrollment QR code" src="{{ qr_data }}" class="bg-white p-2" style="width:220px"><div>Manual key: <code>{{ pending_secret }}</code></div></div>{% endif %}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="confirm_mfa"><label class="form-label">Authenticator code<input class="form-control text-center" name="totp_code" required></label><button class="btn btn-success">Confirm &amp; activate</button></form>
+    {% else %}
+      <p>Enroll a TOTP authenticator to protect your account and access sensitive resources.</p>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="begin_mfa"><button class="btn btn-info">Begin MFA enrollment</button></form>
+    {% endif %}
+  </div></section></div>
+  <div class="col-lg-6"><section class="sg-card mb-4"><div class="sg-card-header">Change password</div><div class="sg-card-body"><form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="change_password">
+    <label class="form-label small">Current password<input class="form-control" type="password" name="current_password" required></label>
+    <label class="form-label small">New password<input class="form-control" type="password" name="new_password" required></label>
+    <label class="form-label small">Confirm new password<input class="form-control" type="password" name="confirm_password" required></label>
+    <button class="btn btn-outline-info btn-sm">Update password</button>
+  </form></div></section>
+  <section class="sg-card"><div class="sg-card-header">Active sessions <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="revoke_other_sessions"><button class="btn btn-sm btn-outline-warning">Revoke other sessions</button></form></div>
+    <div class="table-responsive"><table class="table table-sm small"><thead><tr><th>IP</th><th>Posture</th><th>MFA</th><th>Last active</th></tr></thead><tbody>{% for active in active_sessions %}<tr><td>{{ active.ip_address }}</td><td>{{ 'Trusted' if active.device_trusted else 'Untrusted' }} · {{ active.network_type }}</td><td>{{ 'Yes' if active.mfa_verified else 'No' }}</td><td>{{ active.last_activity_at }}</td></tr>{% else %}<tr><td colspan="4">No active sessions.</td></tr>{% endfor %}</tbody></table></div>
+  </section></div>
+</div>
+{% endblock %}

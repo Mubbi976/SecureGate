@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="sg-card mb-4"><div class="sg-card-header">Protected digital resources <span class="small text-secondary">Open/download actions are authorized and audited</span></div>
+      <div class="table-responsive"><table class="table table-hover align-middle small mb-0"><thead><tr><th>Resource</th><th>Classification</th><th>Owner</th><th>Decision</th><th>Actions</th></tr></thead>
+      <tbody>{% for item in resources %}<tr>
+        <td><strong>{{ item.title }}</strong><div class="text-secondary">{{ item.department }} · {{ item.sensitivity_level }}</div></td>
+        <td>{{ item.classification_label }} (L{{ item.classification_level }})</td><td>{{ item.owner_username }}</td>
+        <td>{% if item._authz.allowed %}<span class="badge text-bg-success">GRANTED</span>{% else %}<span class="badge text-bg-danger" title="{{ item._authz.reason }}">DENIED</span>{% endif %}</td>
+        <td class="text-nowrap"><a class="btn btn-sm btn-outline-info" href="{{ url_for('resource_view', resource_id=item.id) }}">Access</a>
+          {% if item._can_share %}<a class="btn btn-sm btn-outline-warning" href="{{ url_for('resources', share_id=item.id) }}">Share</a>{% endif %}
+          {% if item.owner_id == user.id or 'resource.delete' in user.permissions %}
+          <form method="post" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="delete_resource"><input type="hidden" name="resource_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>{% endif %}
+        </td></tr>{% else %}<tr><td colspan="5">No protected resources.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    {% if share_resource %}
+    <section class="sg-card"><div class="sg-card-header">DAC sharing: {{ share_resource.title }}</div><div class="sg-card-body">
+      <form method="post" class="row g-2 align-items-end mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="dac_grant"><input type="hidden" name="resource_id" value="{{ share_resource.id }}">
+        <label class="col-md-5 small">Recipient<select class="form-select form-select-sm" name="target_user_id">{% for target in users %}{% if target.id != share_resource.owner_id %}<option value="{{ target.id }}">{{ target.username }} ({{ target.clearance_label or 'Public' }})</option>{% endif %}{% endfor %}</select></label>
+        <div class="col-md-5 d-flex gap-2 flex-wrap small">{% for key, label in [('can_read','Read'),('can_download','Download'),('can_write','Write'),('can_update','Update'),('can_delete','Delete'),('can_share','Share')] %}<label><input type="checkbox" name="{{ key }}" value="1"> {{ label }}</label>{% endfor %}</div>
+        <button class="col-md-2 btn btn-warning btn-sm">Grant</button>
+      </form>
+      <h6>Current DAC access list</h6><table class="table table-sm small"><thead><tr><th>User</th><th>Permissions</th><th></th></tr></thead>
+      <tbody>{% for acl in share_acl %}<tr><td>{{ acl.username }}</td><td>{% for key,label in [('can_read','Read'),('can_download','Download'),('can_write','Write'),('can_update','Update'),('can_delete','Delete'),('can_share','Share')] %}{% if acl[key] %}{{ label }} {% endif %}{% endfor %}</td><td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="dac_revoke"><input type="hidden" name="resource_id" value="{{ share_resource.id }}"><input type="hidden" name="target_user_id" value="{{ acl.user_id }}"><button class="btn btn-sm btn-outline-danger">Revoke</button></form></td></tr>{% else %}<tr><td colspan="3">No shares yet.</td></tr>{% endfor %}</tbody></table>
+    </div></section>
+    {% endif %}
+  </div>
+  <div class="col-lg-4"><section class="sg-card"><div class="sg-card-header">Create protected resource</div><div class="sg-card-body">
+    {% if 'resource.create' in user.permissions %}
+    <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="op" value="create_resource">
+      <label class="form-label small">Title<input class="form-control form-control-sm" name="title" required maxlength="160"></label>
+      <label class="form-label small">Description<input class="form-control form-control-sm" name="description"></label>
+      <div class="row"><label class="col form-label small">Type<select class="form-select form-select-sm" name="resource_type">{% for v in ['document','report','dataset','config','file'] %}<option>{{ v }}</option>{% endfor %}</select></label>
+      <label class="col form-label small">Classification<select class="form-select form-select-sm" name="classification_level">{% for n,label in classifications.items() %}<option value="{{ n }}">{{ label }} L{{ n }}</option>{% endfor %}</select></label></div>
+      <div class="row"><label class="col form-label small">Department<input class="form-control form-control-sm" name="department" value="{{ user.department or 'General' }}"></label>
+      <label class="col form-label small">Sensitivity<select class="form-select form-select-sm" name="sensitivity_level">{% for v in ['low','medium','high','critical'] %}<option>{{ v }}</option>{% endfor %}</select></label></div>
+      <label class="form-label small">Content<textarea class="form-control form-control-sm" name="content" rows="5"></textarea></label>
+      <label class="form-label small">Attachment<input class="form-control form-control-sm" type="file" name="attachment"></label>
+      <button class="btn btn-info btn-sm w-100">Create resource</button>
+    </form>
+    {% else %}<p class="text-secondary small">Your role does not include resource.create.</p>{% endif %}
+  </div></section></div>
+</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+# Deny direct HTTP access to test suites
+Require all denied

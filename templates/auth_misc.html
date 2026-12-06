@@ -1,0 +1,20 @@
+{% extends "login.html" %}
+{% block form %}
+{% if mode == 'register' %}
+  {% if not enabled %}<div class="alert alert-warning">Self-registration is disabled.</div>{% else %}
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for key,label,kind in [('full_name','Full name','text'),('username','Username','text'),('email','Email','email'),('password','Password','password')] %}<label class="form-label small">{{ label }}<input class="form-control" type="{{ kind }}" name="{{ key }}" required value="{{ old.get(key,'') if key != 'password' else '' }}"></label>{% endfor %}
+    <button class="btn btn-info w-100">Create account</button></form>
+  {% endif %}
+{% elif mode == 'forgot' %}
+  {% if info %}<div class="alert alert-info small">{{ info }}</div>{% endif %}
+  {% if reset_url %}<div class="alert alert-warning small">Local educational mode reset link: <a href="{{ reset_url }}">{{ reset_url }}</a></div>{% endif %}
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label class="form-label">Account email<input class="form-control" type="email" name="email" required></label><button class="btn btn-info w-100">Request reset token</button></form>
+{% elif mode == 'reset' %}
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="token" value="{{ token }}">
+    <label class="form-label">New password<input class="form-control" type="password" name="password" required></label>
+    <label class="form-label">Confirm password<input class="form-control" type="password" name="confirm_password" required></label>
+    <button class="btn btn-info w-100">Update password</button></form>
+{% endif %}
+<div class="mt-3 text-center small"><a href="{{ url_for('login') }}">Back to sign in</a></div>
+{% endblock %}
